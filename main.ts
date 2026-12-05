@@ -29,3 +29,14 @@ if (length < 1 || length > 140 || LINE.trim().length === 0) {
 // sticky parent, where deleting it fails with EPERM.
 fs.mkdirSync("/output", { recursive: true });
 fs.writeFileSync("/output/entry.txt", LINE, "utf8");
+
+// Read the file back and re-check it: a partial or truncated write
+// must fail loudly here instead of shipping a broken entry to the
+// gate. The read-back must be byte-identical to the line we wrote.
+const written = fs.readFileSync("/output/entry.txt", "utf8");
+if (written !== LINE) {
+  throw new Error("entry.txt read-back does not match the line");
+}
+if ([...written].length !== length) {
+  throw new Error(`entry.txt read-back length ${[...written].length}, expected ${length}`);
+}
